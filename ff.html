@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Куб с фото из галереи</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #111; }
+      canvas { display: block; }
+      #fileInput {
+        position: fixed;
+        top: 10px; left: 10px;
+        z-index: 10;
+        background: rgba(255,255,255,0.9);
+        padding: 6px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <input type="file" id="fileInput" accept="image/*" />
+
+    <script type="module">
+      import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 3;
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      const geometry = new THREE.BoxGeometry(1, 1, 1);
+      const defaultMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const cube = new THREE.Mesh(geometry, [
+        defaultMaterial, defaultMaterial, defaultMaterial,
+        defaultMaterial, defaultMaterial, defaultMaterial
+      ]);
+      scene.add(cube);
+
+      // Синие линии по рёбрам
+      const edges = new THREE.EdgesGeometry(geometry);
+      const lineMaterial = new THREE.LineBasicMaterial({ color: 0x0000ff });
+      const line = new THREE.LineSegments(edges, lineMaterial);
+      cube.add(line);
+
+      // Функция загрузки фото
+      document.getElementById('fileInput').addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const texture = new THREE.TextureLoader().load(e.target.result);
+          // назначаем фото на ВСЕ грани куба
+          cube.material = [
+            new THREE.MeshBasicMaterial({ map: texture }),
+            new THREE.MeshBasicMaterial({ map: texture }),
+            new THREE.MeshBasicMaterial({ map: texture }),
+            new THREE.MeshBasicMaterial({ map: texture }),
+            new THREE.MeshBasicMaterial({ map: texture }),
+            new THREE.MeshBasicMaterial({ map: texture })
+          ];
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // Анимация
+      function animate() {
+        requestAnimationFrame(animate);
+        cube.rotation.x += 0.01;
+        cube.rotation.y += 0.01;
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    </script>
+  </body>
+</html>
